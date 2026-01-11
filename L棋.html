@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L Game (L棋) - 顏色修正版</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            color: #ecf0f1;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s;
+        }
+
+        /* --- 主選單 --- */
+        #menu-screen {
+            background: radial-gradient(circle at center, #2c3e50 0%, #000000 100%);
+            z-index: 10;
+        }
+
+        .menu-box {
+            background: rgba(40, 40, 40, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 4px;
+            box-shadow: 0 0 50px rgba(231, 76, 60, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        h1 { 
+            margin: 0 0 20px 0; 
+            font-size: 2.5rem; 
+            color: #e74c3c; 
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            font-weight: 900;
+        }
+
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #bdc3c7; }
+        
+        select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background-color: #333;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-large {
+            width: 100%;
+            padding: 15px;
+            background-color: #c0392b;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 5px 0 #962d22;
+        }
+        .btn-large:active { transform: scale(0.98) translateY(2px); box-shadow: 0 2px 0 #962d22; }
+        .btn-large:hover { background-color: #e74c3c; box-shadow: 0 5px 0 #c0392b; }
+
+        /* --- 遊戲畫面 --- */
+        #game-screen {
+            background-color: #222;
+            display: none;
+            padding: 10px;
+            box-sizing: border-box;
+            justify-content: flex-start;
+            padding-top: 20px;
+        }
+
+        .game-header {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            background: #333;
+            padding: 10px 15px;
+            border-radius: 4px;
+            box-sizing: border-box;
+            border-bottom: 2px solid #555;
+        }
+
+        .game-info-text { font-size: 0.9rem; color: #aaa; }
+        .game-info-val { font-weight: bold; color: #fff; margin-right: 10px; }
+
+        .btn-sound {
+            background: none;
+            border: 1px solid #555;
+            border-radius: 4px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #fff;
+            font-size: 1.2rem;
+            transition: background 0.2s;
+        }
+        .btn-sound:hover { background: #444; }
+
+        .status-bar {
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: #e0e0e0;
+            padding: 10px;
+            border-radius: 4px;
+            color: #2c3e50;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .player-indicator {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 2px solid rgba(0,0,0,0.2);
+        }
+
+        canvas {
+            background-color: #2c3e50; 
+            border-radius: 4px;
+            cursor: grab;
+            touch-action: none;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            border: 4px solid #444;
+            max-width: 100%;
+            height: auto;
+            max-height: 60vh;
+        }
+        canvas:active { cursor: grabbing; }
+
+        .controls-area {
+            width: 100%;
+            max-width: 400px;
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .system-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.4);
+            transition: transform 0.1s;
+            text-transform: uppercase;
+        }
+        button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+        button:disabled { background-color: #555 !important; color: #888; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        .btn-rotate { background-color: #2980b9; }
+        .btn-confirm { background-color: #27ae60; }
+        .btn-skip { background-color: #f39c12; grid-column: span 2; }
+        .btn-restart { background-color: #8e44ad; flex: 1; }
+        .btn-menu { background-color: #7f8c8d; flex: 1; }
+
+        .overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: #e74c3c;
+            border: 2px solid #e74c3c;
+            padding: 20px 40px;
+            border-radius: 8px;
+            z-index: 20;
+            display: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            pointer-events: none;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.4);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse { 0% { opacity: 0.8; } 50% { opacity: 1; } 100% { opacity: 0.8; } }
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen" class="screen">
+        <div class="menu-box">
+            <h1>L Game</h1>
+            
+            <div class="form-group">
+                <label>對戰模式</label>
+                <select id="menu-mode" onchange="toggleDifficultyOption()">
+                    <option value="pvc">單人 vs 電腦</option>
+                    <option value="pvp">雙人對戰 (2P)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="difficulty-group">
+                <label>電腦難度</label>
+                <select id="menu-difficulty">
+                    <option value="easy">簡單 (Random)</option>
+                    <option value="medium" selected>中等 (Smart)</option>
+                    <option value="hard">困難 (Master)</option>
+                </select>
+            </div>
+
+            <button class="btn-large" onclick="startGame()">進入戰場</button>
+            
+            <div style="margin-top:20px; font-size: 0.8rem; color: #7f8c8d;">
+                拖曳棋子移動 • 點擊按鈕旋轉<br>
+                <span style="color: #e74c3c">⚠ 音效已更換為緊張風格</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div id="ai-thinking" class="overlay">AI 計算中...</div>
+
+        <div class="game-header">
+            <div>
+                <span class="game-info-text">模式：</span>
+                <span id="display-mode" class="game-info-val">人機對戰</span>
+                <span id="display-diff-container">
+                    <span class="game-info-text">| 難度：</span>
+                    <span id="display-diff" class="game-info-val">中等</span>
+                </span>
+            </div>
+            <button id="btn-sound-toggle" class="btn-sound" onclick="toggleSound()">🔊</button>
+        </div>
+
+        <div class="status-bar">
+            <div id="p-indicator" class="player-indicator"></div>
+            <span id="status-text">準備開始</span>
+        </div>
+
+        <canvas id="gameBoard"></canvas>
+        
+        <div class="controls-area">
+            <div class="action-buttons">
+                <button id="btn-rotate" class="btn-rotate" onclick="rotateGhost()">旋轉 (R)</button>
+                <button id="btn-flip" class="btn-rotate" onclick="flipGhost()">翻轉 (F)</button>
+                <button id="btn-skip" class="btn-skip" onclick="skipNeutral()" style="display:none;">跳過移動中性棋</button>
+                <button id="btn-confirm" class="btn-confirm" onclick="confirmMove()" style="grid-column: span 2;">確定移動</button>
+            </div>
+
+            <div class="system-buttons">
+                <button class="btn-restart" onclick="restartCurrentMatch()">重新本局</button>
+                <button class="btn-menu" onclick="returnToMenu()">撤退</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- 緊張風格音效系統 ---
+    const soundManager = {
+        ctx: null,
+        isMuted: false,
+        bgmInterval: null,
+        isPlayingBgm: false,
+        step: 0, 
+
+        init: function() {
+            if (!this.ctx) {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        },
+
+        playTone: function(freq, type, duration, vol = 0.1, slideTo = null) {
+            if (this.isMuted || !this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+            }
+
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+            
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.value = 1000;
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        },
+
+        playClick: function() { this.playTone(800, 'square', 0.05, 0.05); }, 
+        playPickup: function() { this.playTone(200, 'sawtooth', 0.1, 0.1, 600); }, 
+        playDrop: function() { this.playTone(100, 'square', 0.2, 0.3, 50); }, 
+        playInvalid: function() { 
+            this.playTone(150, 'sawtooth', 0.3, 0.2, 100);
+            setTimeout(() => this.playTone(150, 'sawtooth', 0.3, 0.2, 100), 150);
+        },
+        playWin: function() { 
+            if (this.isMuted || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            [440, 554, 659, 880, 1108, 1318].forEach((f, i) => { 
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.value = f;
+                gain.gain.setValueAtTime(0.1, now + i*0.08);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + i*0.08 + 0.5);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now + i*0.08);
+                osc.stop(now + i*0.08 + 0.5);
+            });
+        },
+
+        startBgm: function() {
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+            if (this.isPlayingBgm) return;
+            this.isPlayingBgm = true;
+            this.step = 0;
+            this.bgmInterval = setInterval(() => this.playBgmStep(), 220); 
+        },
+
+        stopBgm: function() {
+            this.isPlayingBgm = false;
+            if (this.bgmInterval) clearInterval(this.bgmInterval);
+        },
+
+        playBgmStep: function() {
+            if (this.isMuted || !this.ctx) return;
+            
+            const now = this.ctx.currentTime;
+            const step = this.step % 8; 
+            
+            const bassNotes = [55, 55, 65.4, 55, 73.4, 55, 82.4, 77.7];
+            
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+
+            osc.type = 'sawtooth';
+            osc.frequency.value = bassNotes[step];
+            
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(800, now);
+            filter.frequency.exponentialRampToValueAtTime(100, now + 0.2); 
+
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.2);
+
+            const hatOsc = this.ctx.createOscillator();
+            const hatGain = this.ctx.createGain();
+            hatOsc.type = 'square'; 
+            hatOsc.frequency.value = 8000;
+            hatGain.gain.setValueAtTime(0.02, now);
+            hatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            
+            const hatFilter = this.ctx.createBiquadFilter();
+            hatFilter.type = 'highpass';
+            hatFilter.frequency.value = 5000;
+
+            hatOsc.connect(hatFilter);
+            hatFilter.connect(hatGain);
+            hatGain.connect(this.ctx.destination);
+            
+            hatOsc.start(now);
+            hatOsc.stop(now + 0.05);
+
+            this.step++;
+        },
+
+        toggleMute: function() {
+            this.isMuted = !this.isMuted;
+            return this.isMuted;
+        }
+    };
+
+    // --- 遊戲全域變數 ---
+    const canvas = document.getElementById('gameBoard');
+    const ctx = canvas.getContext('2d');
+    
+    const CELL_SIZE = 70;
+    const BOARD_OFFSET = 60; 
+    const GRID_SIZE = 4;
+    const CANVAS_SIZE = (GRID_SIZE * CELL_SIZE) + (BOARD_OFFSET * 2);
+    
+    canvas.width = CANVAS_SIZE;
+    canvas.height = CANVAS_SIZE;
+
+    const PLAYER_RED = 1;
+    const PLAYER_BLUE = 2;
+    const NEUTRAL = 3;
+
+    let gameState = {
+        board: [], 
+        currentPlayer: 1, 
+        phase: 'MOVE_L', 
+        p1Pos: [], p2Pos: [], neutrals: [], 
+        ghost: null, 
+        selectedNeutralIdx: -1,
+        isVsComputer: true,
+        computerDifficulty: 'medium',
+        computerPlayer: 2, 
+        isThinking: false,
+        isDragging: false,
+        dragType: null, 
+        dragStart: null,
+        ghostNeutral: null
+    };
+
+    const baseLShape = [{r:0, c:0}, {r:1, c:0}, {r:2, c:0}, {r:2, c:1}];
+
+    // --- 頁面邏輯 ---
+
+    function toggleDifficultyOption() {
+        const mode = document.getElementById('menu-mode').value;
+        document.getElementById('difficulty-group').style.display = (mode === 'pvc') ? 'block' : 'none';
+    }
+
+    function startGame() {
+        soundManager.init();
+        soundManager.startBgm();
+        soundManager.playClick();
+
+        const mode = document.getElementById('menu-mode').value;
+        const diff = document.getElementById('menu-difficulty').value;
+        
+        gameState.isVsComputer = (mode === 'pvc');
+        gameState.computerDifficulty = diff;
+
+        const modeText = (mode === 'pvc') ? "人機對戰" : "雙人對戰";
+        document.getElementById('display-mode').innerText = modeText;
+        
+        const diffMap = { 'easy': '簡單', 'medium': '中等', 'hard': '困難' };
+        if (mode === 'pvc') {
+            document.getElementById('display-diff-container').style.display = 'inline';
+            document.getElementById('display-diff').innerText = diffMap[diff];
+        } else {
+            document.getElementById('display-diff-container').style.display = 'none';
+        }
+
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'flex';
+
+        initGameLogic();
+    }
+
+    function returnToMenu() {
+        soundManager.playClick();
+        soundManager.stopBgm();
+        gameState.isThinking = false;
+        document.getElementById('menu-screen').style.display = 'flex';
+        document.getElementById('game-screen').style.display = 'none';
+    }
+
+    function restartCurrentMatch() {
+        soundManager.playClick();
+        soundManager.startBgm();
+        initGameLogic();
+    }
+
+    function toggleSound() {
+        const muted = soundManager.toggleMute();
+        const btn = document.getElementById('btn-sound-toggle');
+        btn.innerText = muted ? '🔇' : '🔊';
+    }
+
+    // --- 遊戲初始化 ---
+
+    function initGameLogic() {
+        gameState.currentPlayer = PLAYER_RED;
+        gameState.phase = 'MOVE_L';
+        gameState.ghost = null;
+        gameState.selectedNeutralIdx = -1;
+        gameState.isThinking = false;
+        gameState.isDragging = false;
+        gameState.ghostNeutral = null;
+        document.getElementById('ai-thinking').style.display = 'none';
+
+        gameState.p1Pos = [{r:1, c:1}, {r:2, c:1}, {r:3, c:1}, {r:3, c:2}];
+        gameState.p2Pos = [{r:0, c:1}, {r:0, c:2}, {r:1, c:2}, {r:2, c:2}];
+        gameState.neutrals = [{r:0, c:0}, {r:3, c:3}];
+
+        updateBoardArray();
+        draw();
+        updateUI();
+    }
+
+    function updateBoardArray() {
+        gameState.board = Array(4).fill(null).map(() => Array(4).fill(0));
+        gameState.p1Pos.forEach(p => gameState.board[p.r][p.c] = PLAYER_RED);
+        gameState.p2Pos.forEach(p => gameState.board[p.r][p.c] = PLAYER_BLUE);
+        gameState.neutrals.forEach(p => gameState.board[p.r][p.c] = NEUTRAL);
+    }
+
+    // --- 繪圖 ---
+
+    function draw() {
+        ctx.fillStyle = '#222';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const boardSize = GRID_SIZE * CELL_SIZE;
+        ctx.fillStyle = '#bbb';
+        ctx.shadowColor = "rgba(0,0,0,0.8)";
+        ctx.shadowBlur = 30;
+        ctx.fillRect(BOARD_OFFSET, BOARD_OFFSET, boardSize, boardSize);
+        ctx.shadowBlur = 0; 
+
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for(let i=0; i<=4; i++) {
+            ctx.moveTo(BOARD_OFFSET + i*CELL_SIZE, BOARD_OFFSET);
+            ctx.lineTo(BOARD_OFFSET + i*CELL_SIZE, BOARD_OFFSET + boardSize);
+            ctx.moveTo(BOARD_OFFSET, BOARD_OFFSET + i*CELL_SIZE);
+            ctx.lineTo(BOARD_OFFSET + boardSize, BOARD_OFFSET + i*CELL_SIZE);
+        }
+        ctx.stroke();
+
+        let p1Alpha = 1.0;
+        let p2Alpha = 1.0;
+        // 移動時舊棋子變淡，但顏色不變
+        if (gameState.phase === 'MOVE_L' && gameState.ghost) {
+            if (gameState.currentPlayer === PLAYER_RED) p1Alpha = 0.3; 
+            if (gameState.currentPlayer === PLAYER_BLUE) p2Alpha = 0.3; 
+        }
+
+        drawPieces(gameState.p1Pos, '#c0392b', p1Alpha); // Dark Red
+        drawPieces(gameState.p2Pos, '#2980b9', p2Alpha); // Dark Blue
+        
+        gameState.neutrals.forEach((p, idx) => {
+            let alpha = 1.0;
+            if (gameState.phase === 'MOVE_NEUTRAL_DRAG' && idx === gameState.selectedNeutralIdx) {
+                alpha = 0.3;
+            }
+            drawNeutral(p.r, p.c, false, alpha);
+        });
+
+        // Ghost 繪製邏輯修正
+        if (gameState.ghost && gameState.phase === 'MOVE_L') {
+            const isValid = isGhostValid(); 
+            // 如果合法，用玩家顏色。如果"不合法"，依然用玩家顏色(不變紅)，但改變邊框
+            const playerColor = (gameState.currentPlayer === PLAYER_RED) ? '#c0392b' : '#2980b9';
+            const borderColor = isValid ? '#fff' : '#ff0000'; // 邊框：合法白，不合法紅
+            
+            drawGhostPiece(gameState.ghost.cells, playerColor, borderColor, isValid);
+        }
+
+        if (gameState.phase === 'MOVE_NEUTRAL_DRAG' && gameState.ghostNeutral) {
+            const p = gameState.ghostNeutral;
+            drawNeutral(p.r, p.c, true, 0.8);
+        }
+    }
+
+    function getCellXY(r, c) {
+        return {
+            x: BOARD_OFFSET + c * CELL_SIZE,
+            y: BOARD_OFFSET + r * CELL_SIZE
+        };
+    }
+
+    function drawPieces(cells, color, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.shadowColor = "rgba(0,0,0,0.5)";
+        ctx.shadowBlur = 5;
+        cells.forEach(p => {
+            const pos = getCellXY(p.r, p.c);
+            const padding = 4;
+            ctx.fillRect(pos.x + padding, pos.y + padding, CELL_SIZE - padding*2, CELL_SIZE - padding*2);
+            ctx.strokeStyle = "rgba(255,255,255,0.2)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(pos.x + padding + 2, pos.y + padding + 2, CELL_SIZE - padding*2 - 4, CELL_SIZE - padding*2 - 4);
+        });
+        ctx.restore();
+    }
+
+    function drawGhostPiece(cells, color, borderColor, isValid) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 3;
+        
+        if (!isValid) {
+            // 不合法時：半透明，紅色光暈
+            ctx.globalAlpha = 0.7;
+            ctx.shadowBlur = 15; 
+            ctx.shadowColor = "rgba(255,0,0,0.8)"; 
+        } else {
+            // 合法時：正常投影
+            ctx.shadowBlur = 10; 
+            ctx.shadowColor = "rgba(255,0,0,0.3)"; 
+        }
+
+        cells.forEach(p => {
+            const pos = getCellXY(p.r, p.c);
+            const padding = 6;
+            ctx.fillRect(pos.x + padding, pos.y + padding, CELL_SIZE - padding*2, CELL_SIZE - padding*2);
+            ctx.strokeRect(pos.x + padding, pos.y + padding, CELL_SIZE - padding*2, CELL_SIZE - padding*2);
+        });
+        ctx.restore();
+    }
+
+    function drawNeutral(r, c, isHighlight, alpha) {
+        const pos = getCellXY(r, c);
+        const cx = pos.x + CELL_SIZE/2;
+        const cy = pos.y + CELL_SIZE/2;
+        const radius = CELL_SIZE/3.5;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        
+        if (isHighlight) {
+            ctx.shadowColor = "#f39c12";
+            ctx.shadowBlur = 20;
+            ctx.fillStyle = "#f39c12";
+        } else {
+            ctx.fillStyle = "#f1c40f";
+        }
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle = "#d35400";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // --- 遊戲操作邏輯 ---
+
+    function createGhost(r, c) {
+        let cells = baseLShape.map(p => ({r: p.r + r, c: p.c + c}));
+        gameState.ghost = { anchor: {r, c}, cells: cells, rotation: 0, flipped: false };
+        transformGhost();
+    }
+
+    function transformGhost() {
+        if (!gameState.ghost) return;
+        let cells = JSON.parse(JSON.stringify(baseLShape));
+        if (gameState.ghost.flipped) cells = cells.map(p => ({r: p.r, c: -p.c}));
+        for(let i=0; i<gameState.ghost.rotation; i++) cells = cells.map(p => ({r: p.c, c: -p.r}));
+        cells = cells.map(p => ({r: p.r + gameState.ghost.anchor.r, c: p.c + gameState.ghost.anchor.c}));
+        gameState.ghost.cells = cells;
+    }
+
+    function rotateGhost() {
+        if (!gameState.ghost) return;
+        soundManager.playClick();
+        gameState.ghost.rotation = (gameState.ghost.rotation + 1) % 4;
+        transformGhost();
+        draw();
+        updateUI();
+    }
+
+    function flipGhost() {
+        if (!gameState.ghost) return;
+        soundManager.playClick();
+        gameState.ghost.flipped = !gameState.ghost.flipped;
+        transformGhost();
+        draw();
+        updateUI();
+    }
+
+    function isMoveValid(newCells, playerPos, board) {
+        if (!newCells) newCells = gameState.ghost ? gameState.ghost.cells : [];
+        if (!playerPos) playerPos = gameState.currentPlayer === PLAYER_RED ? gameState.p1Pos : gameState.p2Pos;
+        if (!board) board = gameState.board;
+
+        if (newCells.some(p => p.r < 0 || p.r >= 4 || p.c < 0 || p.c >= 4)) return false;
+
+        let collisionMap = Array(4).fill(0).map(()=>Array(4).fill(0));
+        const enemy = (gameState.currentPlayer === PLAYER_RED) ? gameState.p2Pos : gameState.p1Pos;
+        enemy.forEach(p => collisionMap[p.r][p.c] = 1);
+        gameState.neutrals.forEach(p => collisionMap[p.r][p.c] = 1);
+
+        if (newCells.some(p => collisionMap[p.r][p.c] === 1)) return false;
+
+        const sortedNew = [...newCells].sort((a,b) => (a.r*4+a.c) - (b.r*4+b.c));
+        const sortedOld = [...playerPos].sort((a,b) => (a.r*4+a.c) - (b.r*4+b.c));
+        let same = true;
+        for(let i=0; i<4; i++) {
+            if (sortedNew[i].r !== sortedOld[i].r || sortedNew[i].c !== sortedOld[i].c) {
+                same = false; break;
+            }
+        }
+        return !same;
+    }
+
+    function isGhostValid() {
+        if (!gameState.ghost) return false;
+        return isMoveValid();
+    }
+
+    // --- 拖曳系統 ---
+
+    canvas.addEventListener('mousedown', handleStart);
+    canvas.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseup', handleEnd); 
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        handleStart({ clientX: touch.clientX, clientY: touch.clientY });
+    }, {passive: false});
+    
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        handleMove({ clientX: touch.clientX, clientY: touch.clientY });
+    }, {passive: false});
+
+    canvas.addEventListener('touchend', handleEnd);
+
+    function getGridFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left - BOARD_OFFSET;
+        const y = e.clientY - rect.top - BOARD_OFFSET;
+        const c = Math.floor(x / CELL_SIZE);
+        const r = Math.floor(y / CELL_SIZE);
+        return {r, c, x, y};
+    }
+
+    function handleStart(e) {
+        if (gameState.phase === 'GAME_OVER' || gameState.isThinking) return;
+        if (gameState.isVsComputer && gameState.currentPlayer === gameState.computerPlayer) return;
+
+        const {r, c} = getGridFromEvent(e);
+        gameState.isDragging = true;
+        gameState.dragStart = {r, c};
+
+        if (gameState.phase === 'MOVE_L') {
+            gameState.dragType = 'L';
+            if (!gameState.ghost) {
+                createGhost(r, c);
+                soundManager.playPickup();
+            } else {
+                gameState.ghost.anchor = {r, c};
+                transformGhost();
+                soundManager.playPickup();
+            }
+        } else if (gameState.phase === 'SELECT_NEUTRAL') {
+            const idx = gameState.neutrals.findIndex(p => p.r === r && p.c === c);
+            if (idx !== -1) {
+                gameState.dragType = 'NEUTRAL';
+                gameState.selectedNeutralIdx = idx;
+                gameState.phase = 'MOVE_NEUTRAL_DRAG';
+                gameState.ghostNeutral = {r, c};
+                soundManager.playPickup();
+            }
+        }
+        draw();
+    }
+
+    function handleMove(e) {
+        if (!gameState.isDragging) return;
+        const {r, c} = getGridFromEvent(e);
+
+        if (gameState.dragType === 'L') {
+            if (gameState.ghost) {
+                gameState.ghost.anchor = {r, c};
+                transformGhost();
+                draw();
+                updateUI();
+            }
+        } else if (gameState.dragType === 'NEUTRAL') {
+            gameState.ghostNeutral = {r, c};
+            draw();
+        }
+    }
+
+    function handleEnd(e) {
+        if (!gameState.isDragging) return;
+        gameState.isDragging = false;
+        
+        if (gameState.dragType === 'NEUTRAL') {
+            if (gameState.ghostNeutral) {
+                const r = gameState.ghostNeutral.r;
+                const c = gameState.ghostNeutral.c;
+                const otherNeutral = gameState.neutrals[1 - gameState.selectedNeutralIdx];
+                let occupied = false;
+                
+                if(r<0 || r>=4 || c<0 || c>=4) occupied = true;
+                gameState.p1Pos.forEach(p => { if(p.r===r && p.c===c) occupied = true; });
+                gameState.p2Pos.forEach(p => { if(p.r===r && p.c===c) occupied = true; });
+                if (otherNeutral.r === r && otherNeutral.c === c) occupied = true;
+
+                if (!occupied) {
+                    const oldPos = gameState.neutrals[gameState.selectedNeutralIdx];
+                    if (oldPos.r === r && oldPos.c === c) {
+                        gameState.phase = 'SELECT_NEUTRAL';
+                        soundManager.playDrop();
+                    } else {
+                        gameState.neutrals[gameState.selectedNeutralIdx] = {r, c};
+                        soundManager.playDrop();
+                        endTurn();
+                    }
+                } else {
+                    soundManager.playInvalid();
+                    gameState.phase = 'SELECT_NEUTRAL';
+                }
+                gameState.ghostNeutral = null;
+                draw();
+                updateUI();
+            }
+        } else if (gameState.dragType === 'L') {
+            if (!isGhostValid()) {
+                soundManager.playInvalid();
+            }
+        }
+        gameState.dragType = null;
+    }
+
+    function confirmMove() {
+        if (gameState.phase === 'MOVE_L' && isGhostValid()) {
+            soundManager.playDrop();
+            if (gameState.currentPlayer === PLAYER_RED) gameState.p1Pos = gameState.ghost.cells;
+            else gameState.p2Pos = gameState.ghost.cells;
+            updateBoardArray();
+            gameState.ghost = null;
+            gameState.phase = 'SELECT_NEUTRAL';
+            draw();
+            updateUI();
+        } else {
+            soundManager.playInvalid();
+        }
+    }
+
+    function skipNeutral() {
+        if (gameState.phase === 'SELECT_NEUTRAL') {
+            soundManager.playClick();
+            endTurn();
+        }
+    }
+
+    function endTurn() {
+        gameState.selectedNeutralIdx = -1;
+        gameState.currentPlayer = (gameState.currentPlayer === PLAYER_RED) ? PLAYER_BLUE : PLAYER_RED;
+        gameState.phase = 'MOVE_L';
+        updateBoardArray();
+        
+        if (!checkWinCondition()) {
+            if (gameState.isVsComputer && gameState.currentPlayer === gameState.computerPlayer) {
+                gameState.isThinking = true;
+                updateUI();
+                document.getElementById('ai-thinking').style.display = 'flex';
+                setTimeout(makeComputerMove, 500); 
+            }
+        }
+        draw();
+        updateUI();
+    }
+
+    function checkWinCondition() {
+        if (!canPlayerMove(gameState.currentPlayer)) {
+            soundManager.playWin();
+            soundManager.stopBgm();
+            gameState.phase = 'GAME_OVER';
+            const winner = gameState.currentPlayer === PLAYER_RED ? "藍方" : "紅方";
+            alert(`無路可走！${winner} 獲勝！`);
+            updateUI();
+            return true;
+        }
+        return false;
+    }
+
+    function updateUI() {
+        const statusText = document.getElementById('status-text');
+        const pIndicator = document.getElementById('p-indicator');
+        const btnConfirm = document.getElementById('btn-confirm');
+        const btnSkip = document.getElementById('btn-skip');
+        const btnRotate = document.getElementById('btn-rotate');
+        const btnFlip = document.getElementById('btn-flip');
+
+        let isRed = gameState.currentPlayer === PLAYER_RED;
+        let colorCode = isRed ? "#e74c3c" : "#2980b9";
+        let playerName = isRed ? "紅方" : "藍方";
+
+        pIndicator.style.backgroundColor = colorCode;
+
+        if (gameState.phase === 'GAME_OVER') {
+            statusText.innerText = `遊戲結束`;
+            setBtns(true, false);
+            return;
+        }
+
+        if (gameState.isVsComputer && !isRed) {
+            statusText.innerText = `電腦思考中...`;
+            setBtns(true, false);
+            return;
+        }
+
+        if (gameState.phase === 'MOVE_L') {
+            statusText.innerText = `${playerName}：拖曳 L 棋`;
+            btnConfirm.disabled = !isGhostValid();
+            btnSkip.style.display = 'none';
+            btnRotate.disabled = false;
+            btnFlip.disabled = false;
+        } else if (gameState.phase === 'SELECT_NEUTRAL' || gameState.phase === 'MOVE_NEUTRAL_DRAG') {
+            statusText.innerText = `${playerName}：拖曳中性棋 (或跳過)`;
+            btnConfirm.disabled = true;
+            btnSkip.style.display = 'grid';
+            btnRotate.disabled = true;
+            btnFlip.disabled = true;
+        }
+
+        function setBtns(disabled, showSkip) {
+            btnConfirm.disabled = disabled;
+            btnRotate.disabled = disabled;
+            btnFlip.disabled = disabled;
+            if(!showSkip) btnSkip.style.display = 'none';
+        }
+    }
+
+    // --- AI ---
+    function canPlayerMove(playerId) {
+        const currentPos = playerId === PLAYER_RED ? gameState.p1Pos : gameState.p2Pos;
+        const moves = getAllLegalLMoves(playerId, gameState.board, currentPos);
+        return moves.length > 0;
+    }
+    
+    function getAllLegalLMoves(playerId, board, currentPos) {
+        let moves = [];
+        let variations = [];
+        let base = baseLShape;
+        let current = base;
+        for(let f=0; f<2; f++) {
+            for(let rot=0; rot<4; rot++) {
+                variations.push(current);
+                current = current.map(p => ({r: p.c, c: -p.r}));
+            }
+            current = base.map(p => ({r: p.r, c: -p.c}));
+        }
+        for (let r = -2; r < 5; r++) {
+            for (let c = -2; c < 5; c++) {
+                for (let v of variations) {
+                    let cells = v.map(p => ({r: p.r + r, c: p.c + c}));
+                    if (isMoveValid(cells, currentPos, board)) moves.push(cells);
+                }
+            }
+        }
+        return moves;
+    }
+
+    function getAllNeutralMoves(board, neutrals) {
+        let moves = [null];
+        let emptyCells = [];
+        for(let r=0; r<4; r++) {
+            for(let c=0; c<4; c++) {
+                let occupied = (board[r][c] !== 0 && board[r][c] !== NEUTRAL);
+                if (!occupied) emptyCells.push({r,c});
+            }
+        }
+        for(let i=0; i<neutrals.length; i++) {
+            let n = neutrals[i];
+            let otherN = neutrals[1-i];
+            for(let cell of emptyCells) {
+                if (cell.r === otherN.r && cell.c === otherN.c) continue;
+                if (cell.r === n.r && cell.c === n.c) continue;
+                moves.push({ idx: i, to: cell });
+            }
+        }
+        return moves;
+    }
+
+    function evaluateBoard(board, p1, p2, neutrals) {
+        const getFreedom = (pos) => {
+            let free = 0;
+            pos.forEach(p => {
+                for(let dr=-1; dr<=1; dr++){
+                    for(let dc=-1; dc<=1; dc++){
+                        let nr = p.r+dr, nc = p.c+dc;
+                        if(nr>=0 && nr<4 && nc>=0 && nc<4 && board[nr][nc] === 0) free++;
+                    }
+                }
+            });
+            return free;
+        };
+        return getFreedom(p2) - getFreedom(p1);
+    }
+
+    function makeComputerMove() {
+        const difficulty = gameState.computerDifficulty;
+        const currentPos = gameState.p2Pos;
+        const enemyPos = gameState.p1Pos;
+        
+        const lMoves = getAllLegalLMoves(PLAYER_BLUE, gameState.board, currentPos);
+        
+        if (lMoves.length === 0) { endTurn(); return; }
+
+        let bestScore = -Infinity;
+        let bestMove = null;
+
+        if (difficulty === 'easy') {
+            const lMove = lMoves[Math.floor(Math.random() * lMoves.length)];
+            const tempBoard = simulateBoard(lMove, enemyPos, gameState.neutrals);
+            const nMoves = getAllNeutralMoves(tempBoard, gameState.neutrals);
+            const nMove = nMoves[Math.floor(Math.random() * nMoves.length)];
+            applyMove(lMove, nMove);
+            return;
+        }
+
+        let searchLimit = (difficulty === 'medium') ? Math.max(5, Math.floor(lMoves.length * 0.3)) : lMoves.length;
+        lMoves.sort(() => Math.random() - 0.5);
+
+        for (let i=0; i<searchLimit; i++) {
+            let lMove = lMoves[i];
+            let tempNeutrals = JSON.parse(JSON.stringify(gameState.neutrals));
+            let tempBoard = Array(4).fill(0).map(()=>Array(4).fill(0));
+            enemyPos.forEach(p => tempBoard[p.r][p.c] = PLAYER_RED);
+            lMove.forEach(p => tempBoard[p.r][p.c] = PLAYER_BLUE);
+            tempNeutrals.forEach(p => tempBoard[p.r][p.c] = NEUTRAL);
+
+            const nMoves = getAllNeutralMoves(tempBoard, tempNeutrals);
+            
+            for (let nMove of nMoves) {
+                let finalNeutrals = JSON.parse(JSON.stringify(tempNeutrals));
+                if (nMove) finalNeutrals[nMove.idx] = nMove.to;
+                
+                let score = 0;
+                let finalBoard = Array(4).fill(0).map(()=>Array(4).fill(0));
+                enemyPos.forEach(p => finalBoard[p.r][p.c] = PLAYER_RED);
+                lMove.forEach(p => finalBoard[p.r][p.c] = PLAYER_BLUE);
+                finalNeutrals.forEach(p => finalBoard[p.r][p.c] = NEUTRAL);
+
+                if (difficulty === 'hard') {
+                    const enemyMoves = getAllLegalLMoves(PLAYER_RED, finalBoard, enemyPos);
+                    if (enemyMoves.length === 0) score = 10000;
+                    else score = -enemyMoves.length * 10 + evaluateBoard(finalBoard, enemyPos, lMove, finalNeutrals);
+                } else {
+                    score = evaluateBoard(finalBoard, enemyPos, lMove, finalNeutrals) + Math.random(); 
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = { l: lMove, n: nMove };
+                }
+            }
+        }
+        applyMove(bestMove.l, bestMove.n);
+    }
+
+    function simulateBoard(p2Cells, p1Cells, neutrals) {
+        let b = Array(4).fill(0).map(()=>Array(4).fill(0));
+        p1Cells.forEach(p => b[p.r][p.c] = PLAYER_RED);
+        p2Cells.forEach(p => b[p.r][p.c] = PLAYER_BLUE);
+        neutrals.forEach(p => b[p.r][p.c] = NEUTRAL);
+        return b;
+    }
+
+    function applyMove(lMove, nMove) {
+        gameState.p2Pos = lMove;
+        if (nMove) gameState.neutrals[nMove.idx] = nMove.to;
+        soundManager.playDrop();
+        gameState.isThinking = false;
+        document.getElementById('ai-thinking').style.display = 'none';
+        endTurn();
+    }
+</script>
+</body>
+</html>
